@@ -2,429 +2,490 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DoorHarvest Monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2f1c12">
+<title>DoorHarvest Coffee</title>
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #f4f4f1;
-    --surface: #fcfcfb;
-    --ink: #0b0b0b;
-    --ink2: #52514e;
-    --muted: #898781;
-    --grid: #e1e0d9;
-    --axis: #c3c2b7;
-    --s1: #2a78d6;   /* daya */
-    --s2: #eb6834;   /* arus */
-    --s3: #1baf7a;   /* tegangan */
-    --s4: #eda100;   /* suhu */
-    --s5: #e87ba4;   /* tekanan */
-    --good: #0ca30c;
-    --crit: #d03b3b;
-    --warn: #fab219;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121211;
-      --surface: #1a1a19;
-      --ink: #f0efec;
-      --ink2: #c3c2b7;
-      --muted: #898781;
-      --grid: #2c2c2a;
-      --axis: #383835;
-      --s1: #3987e5;
-      --s2: #d95926;
-      --s3: #199e70;
-      --s4: #c98500;
-      --s5: #d55181;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-  header p { margin: 2px 0 0; color: var(--ink2); font-size: 13px; }
-  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; color: var(--ink2); }
-
-  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
-          background: var(--surface); border: 1px solid var(--grid); font-size: 13px; }
-  .pill .ico { font-size: 12px; line-height: 1; }
-  .pill[data-state="good"] .ico { color: var(--good); }
-  .pill[data-state="bad"] .ico { color: var(--crit); }
-  .pill[data-state="wait"] .ico { color: var(--warn); }
-
-  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .tile, .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 14px; padding: 16px; }
-  .tile .k { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }
-  .key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: var(--muted); }
-  .tile .v { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .tile .v small { font-size: 14px; font-weight: 500; color: var(--ink2); margin-left: 6px; letter-spacing: 0; }
-  .tile .sub { color: var(--muted); font-size: 12px; margin-top: 2px; min-height: 16px; }
-
-  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0 12px; }
-  .seg { display: inline-flex; border: 1px solid var(--grid); border-radius: 10px; overflow: hidden; background: var(--surface); }
-  .seg button { border: 0; background: transparent; color: var(--ink2); padding: 8px 14px; font: inherit; cursor: pointer; }
-  .seg button + button { border-left: 1px solid var(--grid); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
-  .filters label { color: var(--ink2); font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
-  select, .btn { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 8px 10px; }
-  .btn { cursor: pointer; }
-  button:focus-visible, select:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
-
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-  .grid2 > * { min-width: 0; }
-  .cwrap { position: relative; height: 280px; transition: opacity .2s; }
-  .cwrap.loading { opacity: .55; }
-  .hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; min-height: 16px; }
-
-  .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
-  .meta div { background: var(--surface); border: 1px solid var(--grid); border-radius: 14px; padding: 12px 16px; }
-  .meta span { display: block; color: var(--muted); font-size: 12px; }
-  .meta b { font-weight: 600; font-variant-numeric: tabular-nums; }
-
-  details { margin-top: 12px; }
-  summary { cursor: pointer; color: var(--ink2); }
-  .tbl { overflow-x: auto; margin-top: 10px; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
-  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--ink2); font-weight: 600; }
-
-  @media (max-width: 860px) {
-    .tiles, .meta { grid-template-columns: repeat(2, 1fr); }
-    .grid2 { grid-template-columns: minmax(0, 1fr); }
+  :root{--espresso:#2f1c12;--coklat:#6f4528;--capp:#c49a6c;--latte:#e6d2b5;--cream:#f6ecdd;--foam:#fffaf2;
+    --ink:#2f1c12;--muted:#826a57;--line:#e4d3bd;--accent:#8a5530;--panel:#fffaf2;--merah:#a8432c;--hijau:#5d7a45;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{background:var(--cream);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:env(safe-area-inset-bottom)}
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible{outline:2px solid var(--capp);outline-offset:2px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+  .top{background:var(--espresso);color:var(--cream);padding:calc(16px + env(safe-area-inset-top)) 0 56px}
+  header{display:flex;align-items:center;gap:12px}
+  header svg{width:46px;height:46px;flex:none}
+  h1{font:600 clamp(20px,5.6vw,28px)/1.1 var(--serif)}
+  h1 small{display:block;font:400 11px/1.6 system-ui,sans-serif;letter-spacing:.14em;color:var(--capp);text-transform:uppercase}
+  #status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--latte);text-align:right}
+  #dot{width:9px;height:9px;border-radius:50%;background:var(--capp);flex:none}
+  #status.on #dot{background:#9fc47c}
+  #status.off #dot{background:#e07a5f}
+  .summary{display:grid;grid-template-columns:1fr 1fr 1.5fr;background:var(--foam);border-radius:18px;margin-top:-38px;
+    box-shadow:0 8px 24px rgba(47,28,18,.14)}
+  .summary div{padding:14px;min-width:0}
+  .summary div+div{border-left:1px dashed var(--line)}
+  .summary span{display:block;font-size:12px;color:var(--muted)}
+  .summary b{display:block;font:600 clamp(19px,6vw,30px)/1.25 var(--serif);white-space:nowrap;font-variant-numeric:tabular-nums}
+  nav{display:flex;gap:6px;background:var(--latte);border-radius:999px;padding:5px;margin:16px 0}
+  nav button{flex:1;padding:10px 6px;border-radius:999px;font-size:14px;font-weight:600;color:var(--coklat)}
+  nav button[aria-selected="true"]{background:var(--coklat);color:var(--foam)}
+  .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+  .card{background:var(--foam);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .card.baru{border-color:var(--merah);border-width:2px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .name{font:600 19px var(--serif)}
+  .time{font-size:12px;color:var(--muted)}
+  .tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--latte);color:var(--coklat);white-space:nowrap}
+  .baru .tag{background:var(--merah);color:#fff}
+  .diantar .tag{background:var(--hijau);color:#fff}
+  .items{list-style:none;font-size:14px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:8px 0}
+  .items li,.items .sum{display:flex;justify-content:space-between;gap:10px}
+  .items .sum{font-weight:700;margin-top:4px}
+  .main{background:var(--coklat);color:var(--foam);font-weight:600;padding:13px;border-radius:12px;width:100%}
+  .link{font-size:13px;color:var(--muted);text-decoration:underline;align-self:center;padding:2px 8px}
+  .empty{background:var(--foam);border:1px dashed var(--capp);border-radius:16px;padding:36px 20px;text-align:center;color:var(--muted);grid-column:1/-1}
+  .empty b{display:block;font:600 18px var(--serif);color:var(--ink);margin-bottom:4px}
+  .sheet{position:fixed;inset:0;background:rgba(30,16,9,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+  .sheet>div{background:var(--foam);width:100%;max-width:560px;max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+  .sheet .head{padding:16px 16px 8px}
+  .list{overflow:auto;padding:0 16px}
+  .list h3{font:600 13px system-ui,sans-serif;color:var(--accent);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.08em}
+  .menu{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .menu p{flex:1;min-width:0;font-weight:600}
+  .menu small{display:block;font-weight:400;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:4px}
+  .qty button{width:36px;height:36px;border-radius:50%;background:var(--latte);font-size:20px;line-height:1}
+  .qty b{width:22px;text-align:center}
+  .sheet .foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  #toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--espresso);color:var(--cream);
+    padding:10px 18px;border-radius:999px;font-size:14px;z-index:9;white-space:nowrap}
+  .readings{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .reading{background:var(--foam);text-align:left;padding:14px;min-width:0;position:relative}
+  .reading[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--accent)}
+  .label{display:block;color:var(--muted);font-size:13px}
+  .value{display:block;font:600 clamp(26px,8vw,40px)/1.3 var(--serif);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .unit{font:500 14px system-ui,sans-serif;color:var(--muted);margin-left:4px}
+  .note{display:block;color:var(--muted);font-size:12px;min-height:17px}
+  .stale .value{color:var(--muted)}
+  section.panel{margin-top:12px;background:var(--foam);border:1px solid var(--line);border-radius:16px;padding:14px}
+  h2{font:600 17px var(--serif)}
+  .range{display:flex;background:var(--latte);border-radius:999px;padding:3px}
+  .range button{font-size:13px;padding:6px 12px;border-radius:999px}
+  .range button[aria-pressed="true"]{background:var(--coklat);color:var(--foam)}
+  #stats{color:var(--muted);font-size:13px;margin-top:6px;min-height:19px}
+  #chart{height:250px;margin-top:8px;touch-action:pan-y}
+  #chart svg{display:block;width:100%;height:100%;overflow:visible}
+  #chart text{fill:var(--muted);font-size:11px}
+  #chart .empty{display:grid;place-items:center;height:100%;border:0;padding:0 16px}
+  footer{color:var(--muted);font-size:12px;padding:14px 2px 24px;display:flex;justify-content:space-between;gap:10px}
+  #reset{color:var(--merah);text-decoration:underline;font-size:12px}
+  @media (min-width:720px){
+    .readings{grid-template-columns:repeat(4,1fr)}
+    .summary div{padding:18px 24px}
+    .sheet{align-items:center}.sheet>div{border-radius:20px}
+    #chart{height:340px}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="top"><div class="wrap">
   <header>
-    <div>
-      <h1>DoorHarvest Monitor</h1>
-      <p>Pemantauan tegangan, arus, daya, dan energi secara real-time</p>
-    </div>
-    <div id="status" class="pill" data-state="wait" role="status" aria-live="polite">
-      <span class="ico" id="statusIco">◐</span><span id="statusText">Menghubungkan…</span>
-    </div>
+    <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#c49a6c" stroke-width="2.6" stroke-linecap="round">
+      <circle cx="24" cy="24" r="22" stroke-width="1.5"/>
+      <path d="M13 22h18v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z"/><path d="M31 24h2a4 4 0 0 1 0 8h-3"/>
+      <path d="M18 17c-2-3 2-4 0-7M25 17c-2-3 2-4 0-7"/>
+    </svg>
+    <h1>DoorHarvest Coffee<small>Kasir &amp; pelayan</small></h1>
+    <div id="status" role="status"><span id="dot"></span><span id="statusText">Menghubungkan…</span></div>
   </header>
+</div></div>
 
-  <section class="tiles" aria-label="Pengukuran terkini">
-    <div class="tile">
-      <div class="k"><i class="key" style="background:var(--s1)"></i>Daya</div>
-      <div class="v"><span id="vP">–</span><small>mW</small></div>
-      <div class="sub" id="sP"></div>
-    </div>
-    <div class="tile">
-      <div class="k"><i class="key" style="background:var(--s2)"></i>Arus</div>
-      <div class="v"><span id="vI">–</span><small>mA</small></div>
-      <div class="sub" id="sI"></div>
-    </div>
-    <div class="tile">
-      <div class="k"><i class="key" style="background:var(--s3)"></i>Tegangan</div>
-      <div class="v"><span id="vV">–</span><small>V</small></div>
-      <div class="sub" id="sV"></div>
-    </div>
-    <div class="tile">
-      <div class="k"><i class="key"></i>Energi terkumpul</div>
-      <div class="v"><span id="vE">–</span><small>mWh</small></div>
-      <div class="sub">sejak perangkat menyala</div>
-    </div>
-    <div class="tile">
-      <div class="k"><i class="key" style="background:var(--s4)"></i>Suhu</div>
-      <div class="v"><span id="vT">–</span><small>°C</small></div>
-      <div class="sub">BMP280</div>
-    </div>
-  </section>
+<main class="wrap">
+  <div class="summary">
+    <div><span>Di kedai</span><b id="v-inside">—</b></div>
+    <div><span>Total tamu</span><b id="v-visitors">—</b></div>
+    <div><span>Omzet</span><b id="omzet">Rp0</b></div>
+  </div>
 
-  <section class="filters" aria-label="Pengaturan grafik">
-    <div class="seg" role="group" aria-label="Metrik">
-      <button type="button" data-metric="power_mW" aria-pressed="true">Daya</button>
-      <button type="button" data-metric="current_mA" aria-pressed="false">Arus</button>
-      <button type="button" data-metric="loadV" aria-pressed="false">Tegangan</button>
-      <button type="button" data-metric="temp_C" aria-pressed="false">Suhu</button>
+  <nav role="tablist">
+    <button role="tab" data-tab="meja" aria-selected="true">Tamu</button>
+    <button role="tab" data-tab="nota" aria-selected="false">Nota Selesai</button>
+    <button role="tab" data-tab="energi" aria-selected="false">Dapur Energi</button>
+  </nav>
+
+  <div id="tab-meja"><div class="cards" id="active"></div></div>
+  <div id="tab-nota" hidden><div class="cards" id="done"></div></div>
+
+  <div id="tab-energi" hidden>
+    <div class="readings" id="readings">
+      <button class="reading stale" data-key="current_mA" aria-pressed="true"><span class="label">Arus</span><span class="value"><span id="v-current_mA">—</span><span class="unit">mA</span></span><span class="note" id="flow"></span></button>
+      <button class="reading stale" data-key="loadV" aria-pressed="false"><span class="label">Tegangan</span><span class="value"><span id="v-loadV">—</span><span class="unit">V</span></span><span class="note"></span></button>
+      <button class="reading stale" data-key="power_mW" aria-pressed="false"><span class="label">Daya</span><span class="value"><span id="v-power_mW">—</span><span class="unit">mW</span></span><span class="note"></span></button>
+      <button class="reading stale" data-key="temp_C" aria-pressed="false"><span class="label">Suhu</span><span class="value"><span id="v-temp_C">—</span><span class="unit">°C</span></span><span class="note"></span></button>
     </div>
-    <label>Riwayat
-      <select id="range">
-        <option value="50">50 titik</option>
-        <option value="200" selected>200 titik</option>
-        <option value="500">500 titik</option>
-        <option value="1000">1000 titik</option>
-      </select>
-    </label>
-    <button type="button" class="btn" id="csv">Unduh CSV</button>
-  </section>
+    <section class="panel">
+      <div class="row"><h2 id="chartTitle">Riwayat arus</h2>
+        <div class="range" id="range"><button data-hours="1" aria-pressed="true">1 jam</button><button data-hours="6" aria-pressed="false">6 jam</button></div>
+      </div>
+      <div id="stats"></div><div id="chart"></div>
+    </section>
+  </div>
 
-  <section class="grid2">
-    <article class="card">
-      <h2>Live · MQTT</h2>
-      <div class="cwrap"><canvas id="liveChart" role="img" aria-label="Grafik data live"></canvas></div>
-      <p class="hint" id="liveHint"></p>
-    </article>
-    <article class="card">
-      <h2>Riwayat · Firebase</h2>
-      <div class="cwrap" id="histWrap"><canvas id="histChart" role="img" aria-label="Grafik riwayat data"></canvas></div>
-      <p class="hint" id="histHint"></p>
-    </article>
-  </section>
+  <footer><span id="foot"></span><button id="reset" disabled>Tutup kedai (reset)</button></footer>
+</main>
 
-  <section class="meta" aria-label="Info perangkat">
-    <div><span>Jaringan WiFi</span><b id="mSsid">–</b></div>
-    <div><span>Kekuatan sinyal</span><b id="mRssi">–</b></div>
-    <div><span>Uptime</span><b id="mUp">–</b></div>
-    <div><span>Data terakhir</span><b id="mLast">–</b></div>
-  </section>
-
-  <details class="card">
-    <summary>Tampilkan tabel data (20 terakhir dari Firebase)</summary>
-    <div class="tbl">
-      <table>
-        <thead><tr><th>Waktu</th><th>Tegangan (V)</th><th>Arus (mA)</th><th>Daya (mW)</th><th>Energi (mWh)</th><th>Suhu (°C)</th></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </div>
-  </details>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div>
+    <div class="head row"><h2 id="sheetTitle">Pesanan</h2><button class="link" id="close">Tutup</button></div>
+    <div class="list" id="menuList"></div>
+    <div class="foot"><button class="main" id="confirm" disabled>Pilih menu dulu</button></div>
+  </div>
 </div>
+<div id="toast" role="status" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-/* ============ KONFIGURASI (edit bagian ini) ============ */
 const CONFIG = {
-  mqttUrl: 'wss://broker.hivemq.com:8884/mqtt',   // WebSocket aman milik broker publik HiveMQ
-  deviceId: 'dh-usk-9x4k',                        // HARUS sama dengan DEVICE_ID di firmware
-  firebaseDbUrl: 'https://doorharvest-default-rtdb.asia-southeast1.firebasedatabase.app',
-  historyPollMs: 15000,
-  offlineAfterMs: 10000,
-  liveMax: 180
+  deviceId: 'dh-usk-9x4k',                              // sama dengan DEVICE_ID di firmware
+  mqttUrl:  'wss://broker.hivemq.com:8884/mqtt',        // WebSocket TLS
+  dbUrl:    'https://doorharvest-default-rtdb.asia-southeast1.firebasedatabase.app'
 };
-/* ======================================================== */
 
-const TOPIC_BASE = 'doorharvest/' + CONFIG.deviceId;
+// Nama menu dan harga bisa diubah di sini
+const MENU = [
+  ['Kopi', [
+    ['esp', 'Espresso Dorong', 'Espresso pekat satu shot', 15000],
+    ['ame', 'Americano Arus', 'Espresso dan air panas', 18000],
+    ['cap', 'Cappuccino Pintu Geser', 'Espresso, susu, busa tebal', 24000],
+    ['lat', 'Latte Panen', 'Espresso dengan susu lembut', 25000],
+    ['sus', 'Kopi Susu DoorHarvest', 'Gula aren, andalan kedai', 22000],
+    ['moc', 'Mocha Volt', 'Kopi, cokelat, susu', 27000]]],
+  ['Non-kopi', [
+    ['mat', 'Matcha Watt', 'Matcha latte', 26000],
+    ['cok', 'Cokelat Charge', 'Cokelat panas atau dingin', 23000],
+    ['teh', 'Teh Tegangan Rendah', 'Teh melati', 12000]]],
+  ['Camilan', [
+    ['cro', 'Croissant Roda', 'Croissant mentega', 20000],
+    ['rot', 'Roti Bakar Dinamo', 'Cokelat keju', 18000],
+    ['ken', 'Kentang Kilowatt', 'Kentang goreng', 19000]]]
+];
+const ITEM = Object.fromEntries(MENU.flatMap(g => g[1]).map(([id, name, desc, price]) => [id, { name, price }]));
+
 const METRICS = {
-  power_mW:   { label: 'Daya',     unit: 'mW', digits: 2, color: '--s1' },
-  current_mA: { label: 'Arus',     unit: 'mA', digits: 2, color: '--s2' },
-  loadV:      { label: 'Tegangan', unit: 'V',  digits: 3, color: '--s3' },
-  temp_C:     { label: 'Suhu',     unit: '°C', digits: 2, color: '--s4' }
+  current_mA: { name: 'arus',     unit: 'mA', digits: 1, minSpan: 10  },
+  loadV:      { name: 'tegangan', unit: 'V',  digits: 2, minSpan: 0.2 },
+  power_mW:   { name: 'daya',     unit: 'mW', digits: 1, minSpan: 40  },
+  temp_C:     { name: 'suhu',     unit: '°C', digits: 1, minSpan: 2   }
 };
+const STALE_MS = 8000, GAP_MS = 60000;
+const BASE = `doorharvest/${CONFIG.deviceId}/`;
+const CAFE = BASE + 'cafe/';
 
-let metric = 'power_mW';
-const live = [];
-let hist = [];
-let lastMsgAt = 0;
-let mqttState = 'connecting';   // connecting | connected | disconnected
-let deviceStatus = '';          // online | offline | ''
+const $ = id => document.getElementById(id);
+const isNum = x => typeof x === 'number' && Number.isFinite(x);
+const fmt = (x, d) => isNum(x) ? x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const rp = x => 'Rp' + x.toLocaleString('id-ID');
+const clock = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-const $ = (id) => document.getElementById(id);
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v.toFixed(d) : '–';
+let client = null, brokerUp = false, deviceOffline = false, lastLive = 0, inside = null, latest = null;
+let ready = false, readyTimer, seen = null;
+const guests = new Map();                 // nomor tamu -> catatan
+let selected = 'current_mA', hours = 1, history = [], historyState = 'loading', request = 0;
+
+const isLive = () => brokerUp && !deviceOffline && Date.now() - lastLive < STALE_MS;
+
+/* ---------- Data tamu (pesan MQTT retained, sama di semua HP) ---------- */
+// Pesan datang dari broker publik, jadi hanya nilai yang dikenal yang dipakai.
+function clean(n, r) {
+  if (!r || !['baru', 'dipesan', 'diantar', 'pulang'].includes(r.status)) return null;
+  const items = (Array.isArray(r.items) ? r.items : [])
+    .filter(i => Array.isArray(i) && Object.hasOwn(ITEM, i[0]) && Number.isInteger(i[1]) && i[1] > 0 && i[1] < 100)
+    .map(i => [i[0], i[1]]);
+  return { n, status: r.status, at: isNum(r.at) ? r.at : Date.now(), items };
+}
+const total = g => g.items.reduce((s, [id, q]) => s + ITEM[id].price * q, 0);
+
+function save(g) {
+  guests.set(g.n, g);
+  client.publish(CAFE + 'c/' + g.n, JSON.stringify({ status: g.status, at: g.at, items: g.items }), { retain: true, qos: 1 });
+  render();
+}
+function saveSeen(v) {
+  seen = v;
+  client.publish(CAFE + 'meta', JSON.stringify({ seen: v }), { retain: true, qos: 1 });
+}
+function clearGuests() {
+  for (const n of guests.keys()) client.publish(CAFE + 'c/' + n, '', { retain: true, qos: 1 });
+  guests.clear();
+}
+
+// Cocokkan hitungan alat dengan daftar tamu
+function sync(r) {
+  if (!ready || !Number.isInteger(r.visitors) || !Number.isInteger(r.inside) || r.visitors < 0 || r.visitors > 100000) return;
+  if (seen !== null && r.visitors < seen) { clearGuests(); saveSeen(0); }
+  if (r.visitors === seen) return;
+  const first = seen === null ? Math.max(1, r.visitors - Math.min(r.inside, 50) + 1) : Math.max(seen + 1, r.visitors - 49);
+  const fresh = [];
+  for (let n = first; n <= r.visitors; n++)
+    if (!guests.has(n)) { save({ n, status: 'baru', at: Date.now(), items: [] }); fresh.push(n); }
+  const announce = seen !== null;
+  saveSeen(r.visitors);
+  if (announce && fresh.length) toast(`Tamu #${fresh[fresh.length - 1]} baru datang`);
+  render();
+}
+
+/* ---------- Tampilan ---------- */
+const STEP = {
+  baru:    { tag: 'Baru datang',     button: 'Tanya & catat pesanan' },
+  dipesan: { tag: 'Sedang dibuat',   button: 'Pesanan sudah diantar' },
+  diantar: { tag: 'Sedang menikmati', button: 'Tamu sudah pulang' },
+  pulang:  { tag: 'Sudah pulang' }
+};
+function card(g) {
+  const list = g.items.length ? `<ul class="items">${g.items.map(([id, q]) =>
+      `<li><span>${q}× ${ITEM[id].name}</span><span>${rp(ITEM[id].price * q)}</span></li>`).join('')}
+      <li class="sum"><span>Total</span><span>${rp(total(g))}</span></li></ul>` : '';
+  let actions = '';
+  if (g.status !== 'pulang') {
+    const off = !brokerUp || (g.status === 'diantar' && !isLive());
+    actions = `<button class="main" data-act="next" data-n="${g.n}" ${off ? 'disabled' : ''}>${STEP[g.status].button}</button>`;
+    if (g.status === 'dipesan') actions += `<button class="link" data-act="edit" data-n="${g.n}">Ubah pesanan</button>`;
+    if (g.status === 'baru') actions += `<button class="link" data-act="leave" data-n="${g.n}" ${isLive() ? '' : 'disabled'}>Pulang tanpa pesan</button>`;
+  }
+  return `<article class="card ${g.status}"><div class="row"><div><div class="name">Tamu #${g.n}</div><div class="time">Datang ${clock(g.at)}</div></div>
+    <span class="tag">${STEP[g.status].tag}</span></div>${list}${actions}</article>`;
+}
+let drawn = {};
+function paint(id, html) { if (drawn[id] !== html) { $(id).innerHTML = html; drawn[id] = html; } }
+function render() {
+  const all = [...guests.values()];
+  const active = all.filter(g => g.status !== 'pulang').sort((a, b) => a.n - b.n);
+  const done = all.filter(g => g.status === 'pulang').sort((a, b) => b.n - a.n);
+  paint('active', active.map(card).join('') || '<div class="empty"><b>Belum ada tamu</b>Tamu muncul di sini saat tombol di pintu ditekan.</div>');
+  paint('done', done.map(card).join('') || '<div class="empty"><b>Belum ada nota</b>Nota muncul setelah tamu pulang.</div>');
+  $('omzet').textContent = rp(all.filter(g => g.status === 'diantar' || g.status === 'pulang').reduce((s, g) => s + total(g), 0));
+}
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3000);
+}
+
+/* ---------- Lembar pesanan ---------- */
+let ordering = null, cart = {};
+function openMenu(n) {
+  ordering = n; cart = Object.fromEntries(guests.get(n).items);
+  $('sheetTitle').textContent = `Pesanan tamu #${n}`;
+  $('menuList').innerHTML = MENU.map(([group, items]) => `<h3>${group}</h3>` + items.map(([id, name, desc, price]) =>
+    `<div class="menu"><p>${name}<small>${desc} · ${rp(price)}</small></p><div class="qty">
+     <button data-id="${id}" data-d="-1" aria-label="Kurangi ${name}">−</button><b id="q-${id}">${cart[id] || 0}</b>
+     <button data-id="${id}" data-d="1" aria-label="Tambah ${name}">+</button></div></div>`).join('')).join('');
+  updateCart(); $('sheet').hidden = false; $('menuList').scrollTop = 0;
+}
+function updateCart() {
+  const sum = Object.entries(cart).reduce((s, [id, q]) => s + ITEM[id].price * q, 0);
+  $('confirm').disabled = !sum;
+  $('confirm').textContent = sum ? `Simpan pesanan · ${rp(sum)}` : 'Pilih menu dulu';
+}
+$('menuList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.id, q = Math.max(0, Math.min(20, (cart[id] || 0) + Number(b.dataset.d)));
+  if (q) cart[id] = q; else delete cart[id];
+  $('q-' + id).textContent = q; updateCart();
+});
+$('close').addEventListener('click', () => $('sheet').hidden = true);
+$('confirm').addEventListener('click', () => {
+  const g = guests.get(ordering);
+  $('sheet').hidden = true;
+  if (!g || g.status === 'pulang' || !brokerUp) return toast('Pesanan tidak tersimpan, coba lagi');
+  save({ ...g, status: 'dipesan', items: Object.entries(cart) });
+  toast(`Pesanan tamu #${g.n} dicatat`);
+});
+
+function leave(g) {
+  if (!isLive()) return toast('Alat sedang offline');
+  save({ ...g, status: 'pulang' });
+  client.publish(BASE + 'cmd', 'keluar');
+  toast(`Tamu #${g.n} sudah pulang`);
+}
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const g = guests.get(Number(b.dataset.n)); if (!g || !brokerUp) return;
+  if (b.dataset.act === 'edit' || (b.dataset.act === 'next' && g.status === 'baru')) openMenu(g.n);
+  else if (b.dataset.act === 'leave' || g.status === 'diantar') leave(g);
+  else if (g.status === 'dipesan') { save({ ...g, status: 'diantar' }); toast(`Pesanan tamu #${g.n} diantar`); }
+});
+$('reset').addEventListener('click', () => {
+  if (isLive() && confirm('Tutup kedai? Hitungan tamu, pesanan, dan omzet dikosongkan.')) client.publish(BASE + 'cmd', 'reset');
+});
+
+/* ---------- Koneksi ---------- */
+function showReading(r) {
+  for (const [key, m] of Object.entries(METRICS)) $('v-' + key).textContent = fmt(r[key], m.digits);
+  $('v-inside').textContent = fmt(r.inside, 0);
+  $('v-visitors').textContent = fmt(r.visitors, 0);
+  const i = r.current_mA;
+  $('flow').textContent = !isNum(i) ? '' : i > 1 ? 'Mengisi baterai' : i < -1 ? 'Baterai terpakai' : 'Tidak ada aliran';
+  $('foot').textContent = typeof r.ssid === 'string' ? `WiFi ${r.ssid}` + (isNum(r.rssi) ? ` · ${r.rssi} dBm` : '') : '';
+}
+function updateStatus() {
+  const live = isLive();
+  $('status').className = live ? 'on' : brokerUp ? 'off' : '';
+  $('statusText').textContent = live ? 'Pintu online' : brokerUp ? 'Pintu offline' : 'Menghubungkan…';
+  document.querySelectorAll('.reading').forEach(el => el.classList.toggle('stale', !live));
+  $('reset').disabled = !live;
+  render();
+}
+function startMqtt() {
+  if (!window.mqtt) { $('statusText').textContent = 'Pustaka MQTT gagal dimuat'; return; }
+  client = mqtt.connect(CONFIG.mqttUrl, { clientId: 'dh-cafe-' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 3000 });
+  client.on('connect', () => {
+    brokerUp = true; ready = false;
+    client.subscribe([BASE + 'telemetry', BASE + 'status', CAFE + '#'], { qos: 1 }, () => {
+      clearTimeout(readyTimer);          // beri waktu data tamu tersimpan masuk dulu
+      readyTimer = setTimeout(() => { ready = true; if (isLive()) sync(latest); }, 1500);
+    });
+    updateStatus();
+  });
+  client.on('close', () => { brokerUp = false; ready = false; clearTimeout(readyTimer); updateStatus(); });
+  client.on('error', e => console.warn('MQTT:', e.message));
+  client.on('message', (topic, payload) => {
+    const text = payload.toString();
+    if (topic === BASE + 'status') { deviceOffline = text === 'offline'; return updateStatus(); }
+    let r = null;
+    try { r = JSON.parse(text); } catch {}
+    if (topic === CAFE + 'meta') { if (r && Number.isInteger(r.seen)) seen = r.seen; return; }
+    if (topic.startsWith(CAFE + 'c/')) {
+      const n = Number(topic.slice((CAFE + 'c/').length));
+      if (!Number.isInteger(n) || n < 1) return;
+      const g = clean(n, r);
+      if (g) guests.set(n, g); else if (!text) guests.delete(n);
+      return render();
+    }
+    if (topic !== BASE + 'telemetry' || !r || !isNum(r.current_mA)) return;
+    deviceOffline = false; lastLive = Date.now(); latest = r; inside = r.inside;
+    showReading(r);
+    const prev = history[history.length - 1];
+    if (!prev || lastLive - prev.ts >= 15000) { history.push({ ...r, ts: lastLive }); if (energyOpen()) drawChart(); }
+    sync(r);
+    updateStatus();
+  });
+}
+
+/* ---------- Dapur Energi: riwayat dari Firebase ---------- */
+const energyOpen = () => !$('tab-energi').hidden;
+async function loadHistory() {
+  const mine = ++request;
+  try {
+    const res = await fetch(`${CONFIG.dbUrl}/readings.json?orderBy=%22%24key%22&limitToLast=${hours * 300}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (mine !== request) return;
+    history = Object.values(data || {}).filter(r => r && r.device === CONFIG.deviceId && isNum(r.ts)).sort((a, b) => a.ts - b.ts);
+    historyState = 'ok';
+  } catch (e) {
+    if (mine !== request) return;
+    console.warn('Firebase:', e.message); historyState = 'error';
+  }
+  if (energyOpen()) drawChart();
+}
 
 /* ---------- Grafik ---------- */
-const crosshair = {
-  id: 'crosshair',
-  afterDatasetsDraw(chart) {
-    const act = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
-    if (!act.length) return;
-    const x = act[0].element.x, a = chart.chartArea, c = chart.ctx;
-    c.save(); c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom);
-    c.lineWidth = 1; c.strokeStyle = css('--muted'); c.stroke(); c.restore();
-  }
-};
-
-function makeChart(canvas) {
-  return new Chart(canvas, {
-    type: 'line',
-    data: { labels: [], datasets: [{ data: [], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
-                                     pointHoverBorderWidth: 2, tension: 0.25, fill: false }] },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { displayColors: false, padding: 10 } },
-      scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },
-        y: { grace: '10%', ticks: { maxTicksLimit: 6 } }
-      }
-    },
-    plugins: [crosshair]
-  });
-}
-
-const liveChart = makeChart($('liveChart'));
-const histChart = makeChart($('histChart'));
-
-function paint(chart, rows, labelFn) {
-  const m = METRICS[metric], color = css(m.color), surface = css('--surface');
-  const ds = chart.data.datasets[0];
-  chart.data.labels = rows.map(labelFn);
-  ds.data = rows.map((r) => r[metric]);
-  ds.borderColor = color;
-  ds.pointHoverBackgroundColor = color;
-  ds.pointHoverBorderColor = surface;
-
-  const o = chart.options;
-  o.plugins.tooltip.backgroundColor = surface;
-  o.plugins.tooltip.borderColor = css('--grid');
-  o.plugins.tooltip.borderWidth = 1;
-  o.plugins.tooltip.titleColor = css('--ink2');
-  o.plugins.tooltip.bodyColor = css('--ink');
-  o.plugins.tooltip.bodyFont = { size: 14, weight: '600' };
-  o.plugins.tooltip.callbacks = { label: (c) => num(c.parsed.y, m.digits) + ' ' + m.unit };
-  o.scales.x.ticks.color = css('--ink2');
-  o.scales.x.border = { color: css('--axis') };
-  o.scales.y.ticks.color = css('--ink2');
-  o.scales.y.grid = { color: css('--grid') };
-  o.scales.y.border = { display: false };
-  o.scales.y.title = { display: true, text: m.label + ' (' + m.unit + ')', color: css('--ink2') };
-  chart.update('none');
-}
-
-const timeLabel = (r) => new Date(r.t).toLocaleTimeString('id-ID', { hour12: false });
-const histLabel = (r) => new Date(r.ts).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
-
-function renderCharts() {
-  paint(liveChart, live, timeLabel);
-  paint(histChart, hist, histLabel);
-}
-
-/* ---------- Tampilan angka & status ---------- */
-function updateTiles(d, sourceNote) {
-  $('vP').textContent = num(d.power_mW, 2);
-  $('vI').textContent = num(d.current_mA, 2);
-  $('vV').textContent = num(d.loadV, 3);
-  $('vE').textContent = num(d.energy_mWh, 3);
-  $('vT').textContent = num(d.temp_C, 1);  $('sP').textContent = sourceNote || '';
-  $('sI').textContent = '';
-  $('sV').textContent = (typeof d.busV === 'number') ? 'sisi beban ' + num(d.busV, 3) + ' V' : '';
-  $('mSsid').textContent = d.ssid || '–';
-  $('mRssi').textContent = (typeof d.rssi === 'number') ? d.rssi + ' dBm' : '–';
-  $('mUp').textContent = (typeof d.uptime_s === 'number') ? fmtUptime(d.uptime_s) : '–';
-}
-
-function fmtUptime(s) {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  return [h, m, x].map((n) => String(n).padStart(2, '0')).join(':');
-}
-
-function setStatus(state, icon, text) {
-  $('status').dataset.state = state;
-  $('statusIco').textContent = icon;
-  $('statusText').textContent = text;
-}
-
-function refreshStatus() {
-  const age = Date.now() - lastMsgAt;
-  if (mqttState === 'connecting') return setStatus('wait', '◐', 'Menghubungkan ke broker…');
-  if (mqttState === 'disconnected') return setStatus('bad', '✕', 'Broker terputus');
-  if (lastMsgAt && age < CONFIG.offlineAfterMs) return setStatus('good', '●', 'Perangkat online');
-  if (!lastMsgAt && deviceStatus !== 'offline') return setStatus('wait', '◐', 'Menunggu data perangkat…');
-  setStatus('bad', '○', 'Perangkat offline');
-}
-setInterval(refreshStatus, 1000);
-
-/* ---------- MQTT ---------- */
-function onTelemetry(d) {
-  d.t = Date.now();
-  lastMsgAt = d.t;
-  live.push(d);
-  if (live.length > CONFIG.liveMax) live.shift();
-  updateTiles(d, '');
-  $('mLast').textContent = new Date(d.t).toLocaleTimeString('id-ID', { hour12: false });
-  $('liveHint').textContent = live.length + ' titik terakhir (memperbarui tiap ±2 detik)';
-  paint(liveChart, live, timeLabel);
-  refreshStatus();
-}
-
-function startMqtt() {
-  const c = mqtt.connect(CONFIG.mqttUrl, {
-    clientId: 'web-' + Math.random().toString(16).slice(2, 10),
-    reconnectPeriod: 3000, connectTimeout: 8000
-  });
-  c.on('connect', () => { mqttState = 'connected'; c.subscribe(TOPIC_BASE + '/#'); refreshStatus(); });
-  c.on('reconnect', () => { mqttState = 'connecting'; refreshStatus(); });
-  c.on('close', () => { mqttState = 'disconnected'; refreshStatus(); });
-  c.on('error', () => {});
-  c.on('message', (topic, payload) => {
-    const text = payload.toString();
-    if (topic.endsWith('/status')) { deviceStatus = text; refreshStatus(); return; }
-    if (topic.endsWith('/telemetry')) {
-      try { onTelemetry(JSON.parse(text)); } catch (e) { /* abaikan payload rusak */ }
-    }
-  });
-}
-
-/* ---------- Firebase (REST, baca publik) ---------- */
-async function loadHistory() {
-  const wrap = $('histWrap');
-  if (CONFIG.firebaseDbUrl.includes('ISI-PROJECT')) {
-    $('histHint').textContent = 'Isi firebaseDbUrl di bagian CONFIG pada index.html.';
+function drawChart() {
+  const box = $('chart'), m = METRICS[selected];
+  $('chartTitle').textContent = 'Riwayat ' + m.name;
+  const from = Date.now() - hours * 3600e3;
+  const pts = history.filter(r => r.ts >= from && isNum(r[selected]));
+  if (!pts.length) {
+    const msg = historyState === 'loading' ? 'Memuat riwayat…'
+      : historyState === 'error' ? 'Riwayat tidak bisa dimuat. Periksa koneksi atau Rules Firebase.'
+      : `Belum ada data dalam ${hours} jam terakhir.`;
+    box.innerHTML = `<div class="empty">${msg}</div>`;
+    $('stats').textContent = '';
     return;
   }
-  wrap.classList.add('loading');
-  try {
-    const n = parseInt($('range').value, 10);
-    const url = CONFIG.firebaseDbUrl.replace(/\/$/, '') + '/readings.json?orderBy=' +
-                encodeURIComponent('"$key"') + '&limitToLast=' + n;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const obj = await res.json();
-    hist = obj ? Object.values(obj).filter((r) => r && typeof r.ts === 'number').sort((a, b) => a.ts - b.ts) : [];
-    $('histHint').textContent = hist.length ? hist.length + ' titik · diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour12: false })
-                                            : 'Belum ada data di Firebase.';
-    paint(histChart, hist, histLabel);
-    renderTable();
-    if (!lastMsgAt && hist.length) {
-      const last = hist[hist.length - 1];
-      updateTiles(last, 'dari Firebase');
-      $('mLast').textContent = new Date(last.ts).toLocaleString('id-ID', { hour12: false });
-    }
-  } catch (e) {
-    $('histHint').textContent = 'Gagal memuat riwayat (' + e.message + '). Cek URL dan rules Firebase.';
-  } finally {
-    wrap.classList.remove('loading');
-  }
-}
+  const vals = pts.map(p => p[selected]);
+  const min = Math.min(...vals), max = Math.max(...vals), avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const summary = `Min ${fmt(min, m.digits)} · Rata-rata ${fmt(avg, m.digits)} · Maks ${fmt(max, m.digits)} ${m.unit}`;
+  $('stats').textContent = summary;
 
-function renderTable() {
-  const body = $('tbody');
-  body.textContent = '';
-  hist.slice(-20).reverse().forEach((r) => {
-    const tr = document.createElement('tr');
-    [new Date(r.ts).toLocaleString('id-ID', { hour12: false }), num(r.loadV, 3), num(r.current_mA, 2),
-     num(r.power_mW, 2), num(r.energy_mWh, 3), num(r.temp_C, 1)].forEach((v) => {
-      const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
-    });
-    body.appendChild(tr);
+  const W = box.clientWidth, H = box.clientHeight, L = 46, R = 6, T = 8, B = 22;
+  const span = Math.max(max - min, m.minSpan) * 1.15, mid = (max + min) / 2;
+  const lo = mid - span / 2, hi = mid + span / 2;
+  const to = Math.max(Date.now(), pts[pts.length - 1].ts);
+  const x = t => L + (t - from) / (to - from) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4;
+    grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` +
+            `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v, m.digits)}</text>`;
+  }
+  [0, .5, 1].forEach((f, i) => {
+    const t = from + (to - from) * f;
+    grid += `<text x="${x(t)}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][i]}">${clock(t)}</text>`;
+  });
+
+  let path = '', dots = '';
+  pts.forEach((p, i) => {
+    const cut = !i || p.ts - pts[i - 1].ts > GAP_MS;
+    path += `${cut ? 'M' : 'L'}${x(p.ts).toFixed(1)} ${y(p[selected]).toFixed(1)}`;
+    if (cut && (i === pts.length - 1 || pts[i + 1].ts - p.ts > GAP_MS))
+      dots += `<circle cx="${x(p.ts)}" cy="${y(p[selected])}" r="2" fill="var(--accent)"/>`;
+  });
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik ${m.name}. ${summary}">${grid}
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>${dots}
+    <g id="cursor" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--muted)"/><circle r="4" fill="var(--accent)"/></g></svg>`;
+
+  const svg = box.firstElementChild, cur = svg.querySelector('#cursor');
+  const point = e => {
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    const p = pts.reduce((a, b) => Math.abs(x(b.ts) - px) < Math.abs(x(a.ts) - px) ? b : a);
+    cur.setAttribute('visibility', 'visible');
+    cur.firstElementChild.setAttribute('x1', x(p.ts)); cur.firstElementChild.setAttribute('x2', x(p.ts));
+    cur.lastElementChild.setAttribute('cx', x(p.ts)); cur.lastElementChild.setAttribute('cy', y(p[selected]));
+    $('stats').textContent = `${clock(p.ts)} · ${fmt(p[selected], m.digits)} ${m.unit}`;
+  };
+  svg.addEventListener('pointermove', point);
+  svg.addEventListener('pointerdown', point);
+  svg.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse') { cur.setAttribute('visibility', 'hidden'); $('stats').textContent = summary; }
   });
 }
 
-function downloadCsv() {
-  const cols = ['ts', 'loadV', 'busV', 'shunt_mV', 'current_mA', 'power_mW', 'energy_mWh', 'temp_C', 'rssi', 'ssid'];
-  const lines = [['waktu_iso'].concat(cols.slice(1)).join(',')];
-  hist.forEach((r) => lines.push([new Date(r.ts).toISOString()].concat(cols.slice(1).map((c) => r[c] ?? '')).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-  a.download = 'doorharvest_' + CONFIG.deviceId + '.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
+/* ---------- Navigasi ---------- */
+function press(group, attr, button) { group.querySelectorAll('button').forEach(b => b.setAttribute(attr, b === button)); }
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  press(document.querySelector('nav'), 'aria-selected', b);
+  for (const t of ['meja', 'nota', 'energi']) $('tab-' + t).hidden = t !== b.dataset.tab;
+  if (b.dataset.tab === 'energi') { drawChart(); loadHistory(); }
+});
+$('readings').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  selected = b.dataset.key; press($('readings'), 'aria-pressed', b); drawChart();
+});
+$('range').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  hours = Number(b.dataset.hours); press($('range'), 'aria-pressed', b);
+  history = []; historyState = 'loading'; drawChart(); loadHistory();
+});
+new ResizeObserver(() => { if (energyOpen()) drawChart(); }).observe($('chart'));
 
-/* ---------- Kontrol ---------- */
-document.querySelectorAll('[data-metric]').forEach((b) => b.addEventListener('click', () => {
-  metric = b.dataset.metric;
-  document.querySelectorAll('[data-metric]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  renderCharts();
-}));
-$('range').addEventListener('change', loadHistory);
-$('csv').addEventListener('click', downloadCsv);
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderCharts);
-
-renderCharts();
+render();
 startMqtt();
-loadHistory();
-setInterval(loadHistory, CONFIG.historyPollMs);
+setInterval(updateStatus, 1000);
+setInterval(() => { if (energyOpen()) loadHistory(); }, 60000);
 </script>
 </body>
 </html>
