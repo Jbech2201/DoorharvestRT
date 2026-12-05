@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#2f1c12">
-<title>DoorHarvest Coffee</title>
+<title>DoorHarvest</title>
 <style>
   :root{--espresso:#2f1c12;--coklat:#6f4528;--capp:#c49a6c;--latte:#e6d2b5;--cream:#f6ecdd;--foam:#fffaf2;
     --ink:#2f1c12;--muted:#826a57;--line:#e4d3bd;--accent:#8a5530;--panel:#fffaf2;--merah:#a8432c;--hijau:#5d7a45;
@@ -45,25 +45,10 @@
   .tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--latte);color:var(--coklat);white-space:nowrap}
   .baru .tag{background:var(--merah);color:#fff}
   .diantar .tag{background:var(--hijau);color:#fff}
-  .items{list-style:none;font-size:14px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:8px 0}
-  .items li,.items .sum{display:flex;justify-content:space-between;gap:10px}
-  .items .sum{font-weight:700;margin-top:4px}
   .main{background:var(--coklat);color:var(--foam);font-weight:600;padding:13px;border-radius:12px;width:100%}
   .link{font-size:13px;color:var(--muted);text-decoration:underline;align-self:center;padding:2px 8px}
   .empty{background:var(--foam);border:1px dashed var(--capp);border-radius:16px;padding:36px 20px;text-align:center;color:var(--muted);grid-column:1/-1}
   .empty b{display:block;font:600 18px var(--serif);color:var(--ink);margin-bottom:4px}
-  .sheet{position:fixed;inset:0;background:rgba(30,16,9,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
-  .sheet>div{background:var(--foam);width:100%;max-width:560px;max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}
-  .sheet .head{padding:16px 16px 8px}
-  .list{overflow:auto;padding:0 16px}
-  .list h3{font:600 13px system-ui,sans-serif;color:var(--accent);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.08em}
-  .menu{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-  .menu p{flex:1;min-width:0;font-weight:600}
-  .menu small{display:block;font-weight:400;color:var(--muted)}
-  .qty{display:flex;align-items:center;gap:4px}
-  .qty button{width:36px;height:36px;border-radius:50%;background:var(--latte);font-size:20px;line-height:1}
-  .qty b{width:22px;text-align:center}
-  .sheet .foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
   #toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--espresso);color:var(--cream);
     padding:10px 18px;border-radius:999px;font-size:14px;z-index:9;white-space:nowrap}
   .readings{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -76,6 +61,7 @@
   .stale .value{color:var(--muted)}
   section.panel{margin-top:12px;background:var(--foam);border:1px solid var(--line);border-radius:16px;padding:14px}
   h2{font:600 17px var(--serif)}
+  .wraps{flex-wrap:wrap}
   .range{display:flex;background:var(--latte);border-radius:999px;padding:3px}
   .range button{font-size:13px;padding:6px 12px;border-radius:999px}
   .range button[aria-pressed="true"]{background:var(--coklat);color:var(--foam)}
@@ -101,7 +87,6 @@
     #bars{height:320px}
     .readings{grid-template-columns:repeat(4,1fr)}
     .summary div{padding:18px 24px}
-    .sheet{align-items:center}.sheet>div{border-radius:20px}
     #chart{height:340px}
   }
 </style>
@@ -111,23 +96,22 @@
   <header>
     <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#c49a6c" stroke-width="2.6" stroke-linecap="round">
       <circle cx="24" cy="24" r="22" stroke-width="1.5"/>
-      <path d="M13 22h18v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z"/><path d="M31 24h2a4 4 0 0 1 0 8h-3"/>
-      <path d="M18 17c-2-3 2-4 0-7M25 17c-2-3 2-4 0-7"/>
+      <path d="M13 35V13h22v22M10 35h28M24 13v22M20 24h1M27 24h1"/>
     </svg>
-    <h1>DoorHarvest Coffee<small>Kasir &amp; pelayan</small></h1>
+    <h1>DoorHarvest<small>Pemantau tamu &amp; energi</small></h1>
     <div id="status" role="status"><span id="dot"></span><span id="statusText">Menghubungkan…</span></div>
   </header>
 </div></div>
 
 <main class="wrap">
   <div class="summary">
-    <div><span>Di kedai</span><b id="v-inside">—</b></div>
+    <div><span>Di dalam</span><b id="v-inside">—</b></div>
     <div><span>Total tamu</span><b id="v-visitors">—</b></div>
   </div>
 
   <nav role="tablist">
     <button role="tab" data-tab="meja" aria-selected="true">Tamu</button>
-    <button role="tab" data-tab="nota" aria-selected="false">Nota</button>
+    <button role="tab" data-tab="nota" aria-selected="false">Selesai</button>
     <button role="tab" data-tab="energi" aria-selected="false">Harvest</button>
     <button role="tab" data-tab="grafik" aria-selected="false">Grafik Pengunjung</button>
   </nav>
@@ -143,8 +127,8 @@
       <button class="reading stale" data-key="temp_C" aria-pressed="false"><span class="label">Suhu</span><span class="value"><span id="v-temp_C">—</span><span class="unit">°C</span></span><span class="note"></span></button>
     </div>
     <section class="panel">
-      <div class="row"><h2 id="chartTitle">Riwayat arus</h2>
-        <div class="range" id="range"><button data-hours="1" aria-pressed="true">1 jam</button><button data-hours="6" aria-pressed="false">6 jam</button></div>
+      <div class="row wraps"><h2 id="chartTitle">Riwayat arus</h2>
+        <div class="range" id="range"><button data-hours="0.25" aria-pressed="false">15 mnt</button><button data-hours="1" aria-pressed="true">1 jam</button><button data-hours="6" aria-pressed="false">6 jam</button></div>
       </div>
       <div id="stats"></div><div id="chart"></div>
     </section>
@@ -163,16 +147,9 @@
     </section>
   </div>
 
-  <footer><span id="foot"></span><button id="reset" disabled>Tutup kedai (reset)</button></footer>
+  <footer><span id="foot"></span><button id="reset" disabled>Reset hitungan</button></footer>
 </main>
 
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-  <div>
-    <div class="head row"><h2 id="sheetTitle">Pesanan</h2><button class="link" id="close">Tutup</button></div>
-    <div class="list" id="menuList"></div>
-    <div class="foot"><button class="main" id="confirm" disabled>Pilih menu dulu</button></div>
-  </div>
-</div>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -183,31 +160,11 @@ const CONFIG = {
   dbUrl:    'https://doorharvest-default-rtdb.asia-southeast1.firebasedatabase.app'
 };
 
-// Nama menu dan harga bisa diubah di sini
-const MENU = [
-  ['Kopi', [
-    ['esp', 'Espresso Dorong', 'Espresso pekat satu shot', 15000],
-    ['ame', 'Americano Arus', 'Espresso dan air panas', 18000],
-    ['cap', 'Cappuccino Pintu Geser', 'Espresso, susu, busa tebal', 24000],
-    ['lat', 'Latte Panen', 'Espresso dengan susu lembut', 25000],
-    ['sus', 'Kopi Susu DoorHarvest', 'Gula aren, andalan kedai', 22000],
-    ['moc', 'Mocha Volt', 'Kopi, cokelat, susu', 27000]]],
-  ['Non-kopi', [
-    ['mat', 'Matcha Watt', 'Matcha latte', 26000],
-    ['cok', 'Cokelat Charge', 'Cokelat panas atau dingin', 23000],
-    ['teh', 'Teh Tegangan Rendah', 'Teh melati', 12000]]],
-  ['Camilan', [
-    ['cro', 'Croissant Roda', 'Croissant mentega', 20000],
-    ['rot', 'Roti Bakar Dinamo', 'Cokelat keju', 18000],
-    ['ken', 'Kentang Kilowatt', 'Kentang goreng', 19000]]]
-];
-const ITEM = Object.fromEntries(MENU.flatMap(g => g[1]).map(([id, name, desc, price]) => [id, { name, price }]));
-
 const METRICS = {
-  current_mA: { name: 'arus',     unit: 'mA', digits: 1, minSpan: 10  },
-  loadV:      { name: 'tegangan', unit: 'V',  digits: 2, minSpan: 0.2 },
-  power_mW:   { name: 'daya',     unit: 'mW', digits: 1, minSpan: 40  },
-  temp_C:     { name: 'suhu',     unit: '°C', digits: 1, minSpan: 2   }
+  current_mA: { name: 'arus',     unit: 'mA', digits: 1, minSpan: 4 },
+  loadV:      { name: 'tegangan', unit: 'V',  digits: 2, minSpan: 0.08 },
+  power_mW:   { name: 'daya',     unit: 'mW', digits: 1, minSpan: 15 },
+  temp_C:     { name: 'suhu',     unit: '°C', digits: 1, minSpan: 1 }
 };
 const STALE_MS = 8000, GAP_MS = 60000;
 const BASE = `doorharvest/${CONFIG.deviceId}/`;
@@ -216,7 +173,6 @@ const CAFE = BASE + 'cafe/';
 const $ = id => document.getElementById(id);
 const isNum = x => typeof x === 'number' && Number.isFinite(x);
 const fmt = (x, d) => isNum(x) ? x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
-const rp = x => 'Rp' + x.toLocaleString('id-ID');
 const clock = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
 let client = null, brokerUp = false, deviceOffline = false, lastLive = 0, inside = null, latest = null;
@@ -230,16 +186,12 @@ const isLive = () => brokerUp && !deviceOffline && Date.now() - lastLive < STALE
 // Pesan datang dari broker publik, jadi hanya nilai yang dikenal yang dipakai.
 function clean(n, r) {
   if (!r || !['baru', 'dipesan', 'diantar', 'pulang'].includes(r.status)) return null;
-  const items = (Array.isArray(r.items) ? r.items : [])
-    .filter(i => Array.isArray(i) && Object.hasOwn(ITEM, i[0]) && Number.isInteger(i[1]) && i[1] > 0 && i[1] < 100)
-    .map(i => [i[0], i[1]]);
-  return { n, status: r.status, at: isNum(r.at) ? r.at : Date.now(), items };
+  return { n, status: r.status, at: isNum(r.at) ? r.at : Date.now() };
 }
-const total = g => g.items.reduce((s, [id, q]) => s + ITEM[id].price * q, 0);
 
 function save(g) {
   guests.set(g.n, g);
-  client.publish(CAFE + 'c/' + g.n, JSON.stringify({ status: g.status, at: g.at, items: g.items }), { retain: true, qos: 1 });
+  client.publish(CAFE + 'c/' + g.n, JSON.stringify({ status: g.status, at: g.at }), { retain: true, qos: 1 });
   render();
 }
 function saveSeen(v) {
@@ -259,7 +211,7 @@ function sync(r) {
   const first = seen === null ? Math.max(1, r.visitors - Math.min(r.inside, 50) + 1) : Math.max(seen + 1, r.visitors - 49);
   const fresh = [];
   for (let n = first; n <= r.visitors; n++)
-    if (!guests.has(n)) { save({ n, status: 'baru', at: Date.now(), items: [] }); fresh.push(n); }
+    if (!guests.has(n)) { save({ n, status: 'baru', at: Date.now() }); fresh.push(n); }
   const announce = seen !== null;
   saveSeen(r.visitors);
   if (announce && fresh.length) toast(`Tamu #${fresh[fresh.length - 1]} baru datang`);
@@ -268,24 +220,20 @@ function sync(r) {
 
 /* ---------- Tampilan ---------- */
 const STEP = {
-  baru:    { tag: 'Baru datang',     button: 'Tanya & catat pesanan' },
-  dipesan: { tag: 'Sedang dibuat',   button: 'Pesanan sudah diantar' },
-  diantar: { tag: 'Sedang menikmati', button: 'Tamu sudah pulang' },
+  baru:    { tag: 'Baru datang',    button: 'Sudah pesan' },
+  dipesan: { tag: 'Sudah pesan',    button: 'Pesanan sudah diantar' },
+  diantar: { tag: 'Sudah diantar',  button: 'Sudah pulang' },
   pulang:  { tag: 'Sudah pulang' }
 };
 function card(g) {
-  const list = g.items.length ? `<ul class="items">${g.items.map(([id, q]) =>
-      `<li><span>${q}× ${ITEM[id].name}</span><span>${rp(ITEM[id].price * q)}</span></li>`).join('')}
-      <li class="sum"><span>Total</span><span>${rp(total(g))}</span></li></ul>` : '';
   let actions = '';
   if (g.status !== 'pulang') {
     const off = !brokerUp || (g.status === 'diantar' && !isLive());
     actions = `<button class="main" data-act="next" data-n="${g.n}" ${off ? 'disabled' : ''}>${STEP[g.status].button}</button>`;
-    if (g.status === 'dipesan') actions += `<button class="link" data-act="edit" data-n="${g.n}">Ubah pesanan</button>`;
     if (g.status === 'baru') actions += `<button class="link" data-act="leave" data-n="${g.n}" ${isLive() ? '' : 'disabled'}>Pulang tanpa pesan</button>`;
   }
   return `<article class="card ${g.status}"><div class="row"><div><div class="name">Tamu #${g.n}</div><div class="time">Datang ${clock(g.at)}</div></div>
-    <span class="tag">${STEP[g.status].tag}</span></div>${list}${actions}</article>`;
+    <span class="tag">${STEP[g.status].tag}</span></div>${actions}</article>`;
 }
 let drawn = {};
 function paint(id, html) { if (drawn[id] !== html) { $(id).innerHTML = html; drawn[id] = html; } }
@@ -294,7 +242,7 @@ function render() {
   const active = all.filter(g => g.status !== 'pulang').sort((a, b) => a.n - b.n);
   const done = all.filter(g => g.status === 'pulang').sort((a, b) => b.n - a.n);
   paint('active', active.map(card).join('') || '<div class="empty"><b>Belum ada tamu</b>Tamu muncul di sini saat tombol di pintu ditekan.</div>');
-  paint('done', done.map(card).join('') || '<div class="empty"><b>Belum ada nota</b>Nota muncul setelah tamu pulang.</div>');
+  paint('done', done.map(card).join('') || '<div class="empty"><b>Belum ada yang selesai</b>Tamu pindah ke sini setelah pulang.</div>');
 }
 
 let toastTimer;
@@ -302,37 +250,6 @@ function toast(text) {
   $('toast').textContent = text; $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3000);
 }
-
-/* ---------- Lembar pesanan ---------- */
-let ordering = null, cart = {};
-function openMenu(n) {
-  ordering = n; cart = Object.fromEntries(guests.get(n).items);
-  $('sheetTitle').textContent = `Pesanan tamu #${n}`;
-  $('menuList').innerHTML = MENU.map(([group, items]) => `<h3>${group}</h3>` + items.map(([id, name, desc, price]) =>
-    `<div class="menu"><p>${name}<small>${desc} · ${rp(price)}</small></p><div class="qty">
-     <button data-id="${id}" data-d="-1" aria-label="Kurangi ${name}">−</button><b id="q-${id}">${cart[id] || 0}</b>
-     <button data-id="${id}" data-d="1" aria-label="Tambah ${name}">+</button></div></div>`).join('')).join('');
-  updateCart(); $('sheet').hidden = false; $('menuList').scrollTop = 0;
-}
-function updateCart() {
-  const sum = Object.entries(cart).reduce((s, [id, q]) => s + ITEM[id].price * q, 0);
-  $('confirm').disabled = !sum;
-  $('confirm').textContent = sum ? `Simpan pesanan · ${rp(sum)}` : 'Pilih menu dulu';
-}
-$('menuList').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const id = b.dataset.id, q = Math.max(0, Math.min(20, (cart[id] || 0) + Number(b.dataset.d)));
-  if (q) cart[id] = q; else delete cart[id];
-  $('q-' + id).textContent = q; updateCart();
-});
-$('close').addEventListener('click', () => $('sheet').hidden = true);
-$('confirm').addEventListener('click', () => {
-  const g = guests.get(ordering);
-  $('sheet').hidden = true;
-  if (!g || g.status === 'pulang' || !brokerUp) return toast('Pesanan tidak tersimpan, coba lagi');
-  save({ ...g, status: 'dipesan', items: Object.entries(cart) });
-  toast(`Pesanan tamu #${g.n} dicatat`);
-});
 
 function leave(g) {
   if (!isLive()) return toast('Alat sedang offline');
@@ -343,12 +260,12 @@ function leave(g) {
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const g = guests.get(Number(b.dataset.n)); if (!g || !brokerUp) return;
-  if (b.dataset.act === 'edit' || (b.dataset.act === 'next' && g.status === 'baru')) openMenu(g.n);
-  else if (b.dataset.act === 'leave' || g.status === 'diantar') leave(g);
-  else if (g.status === 'dipesan') { save({ ...g, status: 'diantar' }); toast(`Pesanan tamu #${g.n} diantar`); }
+  if (b.dataset.act === 'leave' || g.status === 'diantar') leave(g);
+  else if (g.status === 'baru') { save({ ...g, status: 'dipesan' }); toast(`Tamu #${g.n} sudah pesan`); }
+  else if (g.status === 'dipesan') { save({ ...g, status: 'diantar' }); toast(`Pesanan tamu #${g.n} sudah diantar`); }
 });
 $('reset').addEventListener('click', () => {
-  if (isLive() && confirm('Tutup kedai? Hitungan tamu dan pesanan dikosongkan.')) client.publish(BASE + 'cmd', 'reset');
+  if (isLive() && confirm('Reset hitungan? Jumlah tamu dan daftar tamu dikosongkan.')) client.publish(BASE + 'cmd', 'reset');
 });
 
 /* ---------- Koneksi ---------- */
@@ -404,12 +321,12 @@ function startMqtt() {
   });
 }
 
-/* ---------- Dapur Energi: riwayat dari Firebase ---------- */
+/* ---------- Harvest: riwayat dari Firebase ---------- */
 const energyOpen = () => !$('tab-energi').hidden;
 async function loadHistory() {
   const mine = ++request;
   try {
-    const res = await fetch(`${CONFIG.dbUrl}/readings.json?orderBy=%22%24key%22&limitToLast=${hours * 300}`);
+    const res = await fetch(`${CONFIG.dbUrl}/readings.json?orderBy=%22%24key%22&limitToLast=${Math.ceil(hours * 300)}`);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (mine !== request) return;
@@ -431,32 +348,50 @@ function drawChart() {
   if (!pts.length) {
     const msg = historyState === 'loading' ? 'Memuat riwayat…'
       : historyState === 'error' ? 'Riwayat tidak bisa dimuat. Periksa koneksi atau Rules Firebase.'
-      : `Belum ada data dalam ${hours} jam terakhir.`;
+      : `Belum ada data dalam ${hours < 1 ? hours * 60 + ' menit' : hours + ' jam'} terakhir.`;
     box.innerHTML = `<div class="empty">${msg}</div>`;
     $('stats').textContent = '';
     return;
   }
   const vals = pts.map(p => p[selected]);
   const min = Math.min(...vals), max = Math.max(...vals), avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  const summary = `Min ${fmt(min, m.digits)} · Rata-rata ${fmt(avg, m.digits)} · Maks ${fmt(max, m.digits)} ${m.unit}`;
+
+  // Sumbu Y mengikuti sebagian besar data; lonjakan yang jauh tidak ikut melebarkan skala
+  let low = min, high = max;
+  if (vals.length >= 20) {
+    const sorted = [...vals].sort((a, b) => a - b);
+    const q = f => sorted[Math.round(f * (sorted.length - 1))];
+    const core = Math.max(q(.95) - q(.05), m.minSpan);
+    low = Math.max(min, q(.05) - core * .5);
+    high = Math.min(max, q(.95) + core * .5);
+  }
+  const span = Math.max(high - low, m.minSpan) * 1.16, mid = (high + low) / 2;
+  let lo = mid - span / 2, hi = mid + span / 2;
+  if (min >= 0 && lo < 0) { hi -= lo; lo = 0; }
+  const outside = vals.filter(v => v < lo || v > hi).length;
+  const summary = `Min ${fmt(min, m.digits)} · Rata-rata ${fmt(avg, m.digits)} · Maks ${fmt(max, m.digits)} ${m.unit}`
+    + (outside ? ` · ${outside} titik di luar skala` : '');
   $('stats').textContent = summary;
 
   const W = box.clientWidth, H = box.clientHeight, L = 46, R = 6, T = 8, B = 22;
-  const span = Math.max(max - min, m.minSpan) * 1.15, mid = (max + min) / 2;
-  const lo = mid - span / 2, hi = mid + span / 2;
-  const to = Math.max(Date.now(), pts[pts.length - 1].ts);
-  const x = t => L + (t - from) / (to - from) * (W - L - R);
+  // Sumbu X mengikuti waktu data yang ada (minimal 1 menit)
+  const to = pts[pts.length - 1].ts;
+  const start = Math.min(pts[0].ts, to - 60000);
+  const x = t => L + (t - start) / (to - start) * (W - L - R);
   const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const tick = t => to - start < 5 * 60000
+    ? new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : clock(t);
 
   let grid = '';
+  const dec = (hi - lo) / 4 < 10 ** (1 - m.digits) ? m.digits + 1 : m.digits;
   for (let i = 0; i <= 4; i++) {
     const v = lo + (hi - lo) * i / 4;
     grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` +
-            `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v, m.digits)}</text>`;
+            `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v, dec)}</text>`;
   }
   [0, .5, 1].forEach((f, i) => {
-    const t = from + (to - from) * f;
-    grid += `<text x="${x(t)}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][i]}">${clock(t)}</text>`;
+    const t = start + (to - start) * f;
+    grid += `<text x="${x(t)}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][i]}">${tick(t)}</text>`;
   });
 
   let path = '', dots = '';
@@ -468,7 +403,8 @@ function drawChart() {
   });
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik ${m.name}. ${summary}">${grid}
-    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>${dots}
+    <clipPath id="plot"><rect x="${L - 3}" y="${T - 3}" width="${W - L - R + 6}" height="${H - T - B + 6}"/></clipPath>
+    <g clip-path="url(#plot)"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>${dots}</g>
     <g id="cursor" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--muted)"/><circle r="4" fill="var(--accent)"/></g></svg>`;
 
   const svg = box.firstElementChild, cur = svg.querySelector('#cursor');
@@ -477,7 +413,7 @@ function drawChart() {
     const p = pts.reduce((a, b) => Math.abs(x(b.ts) - px) < Math.abs(x(a.ts) - px) ? b : a);
     cur.setAttribute('visibility', 'visible');
     cur.firstElementChild.setAttribute('x1', x(p.ts)); cur.firstElementChild.setAttribute('x2', x(p.ts));
-    cur.lastElementChild.setAttribute('cx', x(p.ts)); cur.lastElementChild.setAttribute('cy', y(p[selected]));
+    cur.lastElementChild.setAttribute('cx', x(p.ts)); cur.lastElementChild.setAttribute('cy', y(Math.max(lo, Math.min(hi, p[selected]))));
     $('stats').textContent = `${clock(p.ts)} · ${fmt(p[selected], m.digits)} ${m.unit}`;
   };
   svg.addEventListener('pointermove', point);
