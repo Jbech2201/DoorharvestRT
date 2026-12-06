@@ -280,7 +280,7 @@ function showReading(r) {
   $('v-inside').textContent = fmt(r.inside, 0);
   $('v-visitors').textContent = fmt(r.visitors, 0);
   const i = r.current_mA;
-  $('flow').textContent = !isNum(i) ? '' : i > 1 ? 'Mengisi baterai' : i < -1 ? 'Baterai terpakai' : 'Tidak ada aliran';
+  $('flow').textContent = !isNum(i) ? '' : i > 1 ? 'Mengisi baterai' : i < -1 ? 'Baterai terpakai' : '';
   $('foot').textContent = typeof r.ssid === 'string' ? `WiFi ${r.ssid}` + (isNum(r.rssi) ? ` · ${r.rssi} dBm` : '') : '';
 }
 function updateStatus() {
