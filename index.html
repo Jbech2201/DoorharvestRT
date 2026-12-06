@@ -172,6 +172,8 @@ const CAFE = BASE + 'cafe/';
 
 const $ = id => document.getElementById(id);
 const isNum = x => typeof x === 'number' && Number.isFinite(x);
+// Arus dan daya ditampilkan tanpa tanda minus (nilai di Firebase tetap apa adanya)
+const unsign = r => { const o = { ...r }; for (const k of ['current_mA', 'power_mW']) if (isNum(o[k])) o[k] = Math.abs(o[k]); return o; };
 const fmt = (x, d) => isNum(x) ? x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
 const clock = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
@@ -181,6 +183,9 @@ const guests = new Map();                 // nomor tamu -> catatan
 let selected = 'current_mA', hours = 1, history = [], historyState = 'loading', request = 0;
 
 const isLive = () => brokerUp && !deviceOffline && Date.now() - lastLive < STALE_MS;
+// Cadangan: kalau MQTT diblokir jaringan, status dan angka diambil dari Firebase (alat menyimpan tiap 15 detik)
+let fbAt = 0;
+const fbFresh = () => !brokerUp && Date.now() - fbAt < 45000;
 
 /* ---------- Data tamu (pesan MQTT retained, sama di semua HP) ---------- */
 // Pesan datang dari broker publik, jadi hanya nilai yang dikenal yang dipakai.
@@ -270,7 +275,8 @@ $('reset').addEventListener('click', () => {
 
 /* ---------- Koneksi ---------- */
 function showReading(r) {
-  for (const [key, m] of Object.entries(METRICS)) $('v-' + key).textContent = fmt(r[key], m.digits);
+  const shownR = unsign(r);
+  for (const [key, m] of Object.entries(METRICS)) $('v-' + key).textContent = fmt(shownR[key], m.digits);
   $('v-inside').textContent = fmt(r.inside, 0);
   $('v-visitors').textContent = fmt(r.visitors, 0);
   const i = r.current_mA;
@@ -278,10 +284,10 @@ function showReading(r) {
   $('foot').textContent = typeof r.ssid === 'string' ? `WiFi ${r.ssid}` + (isNum(r.rssi) ? ` · ${r.rssi} dBm` : '') : '';
 }
 function updateStatus() {
-  const live = isLive();
-  $('status').className = live ? 'on' : brokerUp ? 'off' : '';
-  $('statusText').textContent = live ? 'Pintu online' : brokerUp ? 'Pintu offline' : 'Menghubungkan…';
-  document.querySelectorAll('.reading').forEach(el => el.classList.toggle('stale', !live));
+  const live = isLive(), viaFb = fbFresh(), shown = live || viaFb;
+  $('status').className = shown ? 'on' : brokerUp ? 'off' : '';
+  $('statusText').textContent = live ? 'Pintu online' : viaFb ? 'Pintu online · via Firebase' : brokerUp ? 'Pintu offline' : 'Menghubungkan…';
+  document.querySelectorAll('.reading').forEach(el => el.classList.toggle('stale', !shown));
   $('reset').disabled = !live;
   render();
 }
@@ -315,7 +321,7 @@ function startMqtt() {
     deviceOffline = false; lastLive = Date.now(); latest = r; inside = r.inside;
     showReading(r);
     const prev = history[history.length - 1];
-    if (!prev || lastLive - prev.ts >= 15000) { history.push({ ...r, ts: lastLive }); if (energyOpen()) drawChart(); }
+    if (!prev || lastLive - prev.ts >= 15000) { history.push({ ...unsign(r), ts: lastLive }); if (energyOpen()) drawChart(); }
     sync(r);
     updateStatus();
   });
@@ -330,7 +336,7 @@ async function loadHistory() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (mine !== request) return;
-    history = Object.values(data || {}).filter(r => r && r.device === CONFIG.deviceId && isNum(r.ts)).sort((a, b) => a.ts - b.ts);
+    history = Object.values(data || {}).filter(r => r && r.device === CONFIG.deviceId && isNum(r.ts)).map(unsign).sort((a, b) => a.ts - b.ts);
     historyState = 'ok';
   } catch (e) {
     if (mine !== request) return;
@@ -542,6 +548,18 @@ new ResizeObserver(() => { if (energyOpen()) drawChart(); }).observe($('chart'))
 
 render();
 startMqtt();
+async function pollFirebase() {
+  if (brokerUp) return;
+  try {
+    const res = await fetch(CONFIG.dbUrl + '/readings.json?orderBy="$key"&limitToLast=1');
+    const o = Object.values(await res.json() || {})[0];
+    if (!o || o.device !== CONFIG.deviceId || !isNum(o.ts)) return;
+    fbAt = o.ts; latest = o; inside = o.inside;
+    showReading(o); updateStatus();
+  } catch {}
+}
+pollFirebase();
+setInterval(pollFirebase, 5000);
 setInterval(updateStatus, 1000);
 setInterval(() => { if (energyOpen()) loadHistory(); }, 60000);
 setInterval(() => { if (grafikOpen()) loadVisits(); }, 15000);
